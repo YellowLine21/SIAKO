@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login dengan GitHub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-sm">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-6">Masuk</h1>
+        <p class="text-center text-gray-600 mb-6">Silakan masuk untuk melanjutkan.</p>
+
+        <!-- Pesan Status -->
+        <div id="status-message" class="hidden bg-red-100 text-red-700 p-3 rounded-md mb-4"></div>
+        
+        <button id="github-login-btn" class="w-full flex items-center justify-center bg-gray-900 text-white font-semibold py-3 px-4 rounded-md shadow-md hover:bg-gray-800 transition duration-300">
+            <!-- Icon GitHub (inline SVG) -->
+            <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 0a10 10 0 00-3.16 19.49c.5.09.68-.22.68-.49v-1.9c-2.76.6-3.35-1.33-3.35-1.33-.45-1.14-1.1-1.44-1.1-1.44-.9-.6.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.1.39-2 .99-2.7-.1-.25-.43-1.28.09-2.67 0 0 .8-.27 2.62 1.02.76-.21 1.57-.32 2.38-.32.81 0 1.62.11 2.38.32 1.82-1.29 2.62-1.02 2.62-1.02.52 1.39.19 2.42.09 2.67.6.7.99 1.6.99 2.7 0 3.84-2.33 4.68-4.56 4.94.36.31.68.9.68 1.81v2.68c0 .27.18.59.69.49A10 10 0 0010 0z" clip-rule="evenodd" />
+            </svg>
+            Masuk dengan GitHub
+        </button>
+    </div>
+
+    <!-- Pemuatan Pustaka Firebase -->
+    <script type="module">
+        // Impor pustaka Firebase yang dibutuhkan
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithPopup, GithubAuthProvider, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        // Variabel global yang disediakan oleh lingkungan Canvas
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Inisialisasi Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const provider = new GithubAuthProvider();
+
+        const loginBtn = document.getElementById('github-login-btn');
+        const statusMessage = document.getElementById('status-message');
+
+        // Fungsi untuk menampilkan pesan status
+        function showStatusMessage(message, isError = false) {
+            statusMessage.textContent = message;
+            statusMessage.classList.remove('hidden');
+            if (isError) {
+                statusMessage.classList.add('bg-red-100', 'text-red-700');
+                statusMessage.classList.remove('bg-green-100', 'text-green-700');
+            } else {
+                statusMessage.classList.add('bg-green-100', 'text-green-700');
+                statusMessage.classList.remove('bg-red-100', 'text-red-700');
+            }
+        }
+
+        // Fungsi untuk menangani login
+        async function handleLogin() {
+            try {
+                // Proses login dengan pop-up
+                const result = await signInWithPopup(auth, provider);
+                const user = result.user;
+                
+                showStatusMessage(`Berhasil masuk! Selamat datang, ${user.displayName || 'Pengguna'}.`, false);
+                console.log("Pengguna berhasil masuk:", user);
+
+                // Setelah berhasil, Anda dapat mengarahkan pengguna ke halaman lain
+                // window.location.href = "halaman-galeri.html";
+
+            } catch (error) {
+                // Menangani kesalahan
+                const errorCode = error.code;
+                const errorMessage = error.message;
+
+                if (errorCode === 'auth/popup-closed-by-user') {
+                    showStatusMessage('Login dibatalkan oleh pengguna.', true);
+                } else {
+                    console.error("Kesalahan login:", errorCode, errorMessage);
+                    showStatusMessage(`Gagal masuk: ${errorMessage}`, true);
+                }
+            }
+        }
+
+        // Event listener untuk tombol login
+        loginBtn.addEventListener('click', handleLogin);
+
+        // Opsi: Login anonim saat halaman dimuat (untuk penggunaan di dalam Canvas)
+        if (!initialAuthToken) {
+            signInAnonymously(auth).catch((error) => {
+                console.error("Kesalahan otentikasi anonim:", error);
+            });
+        }
+    </script>
+</body>
+</html>
